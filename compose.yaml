@@ -34,7 +34,7 @@ services:
       - "traefik.docker.network=shared-net"
 
       # HTTPS -> HTTP redirect
-      - "traefik.http.routers.lampac-https.rule=Host(`lamp.ruii.ru`)"
+      - "traefik.http.routers.lampac-https.rule=Host(`${LAMPAC_DOMAIN:-disabled.invalid}`)"
       - "traefik.http.routers.lampac-https.entrypoints=websecure"
       - "traefik.http.routers.lampac-https.tls=true"
       - "traefik.http.routers.lampac-https.tls.certresolver=letsencrypt"
@@ -42,7 +42,7 @@ services:
       - "traefik.http.middlewares.lampac-http.redirectscheme.scheme=http"
 
       # LAMPAC
-      - "traefik.http.routers.lampac.rule=Host(`lamp.ruii.ru`)"
+      - "traefik.http.routers.lampac.rule=Host(`${LAMPAC_DOMAIN:-disabled.invalid}`)"
       - "traefik.http.routers.lampac.entrypoints=web"
       - "traefik.http.services.lampac.loadbalancer.server.port=9118"
       
