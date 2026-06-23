@@ -1,0 +1,57 @@
+services:
+  lampac:
+    container_name: lampac
+    image: ruiiru/lampac
+    restart: always
+
+    environment:
+      TZ: Europe/Moscow
+
+    volumes:
+      - ./configs/lampac/lampainit.my.js:/home/plugins/lampainit.my.js:ro
+      - ./configs/lampac/manifest.json:/home/module/manifest.json
+      - lampac_config:/home/backup
+
+    dns:
+      - 9.9.9.9
+
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9118/version || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+
+    labels:
+      - "com.centurylinklabs.watchtower.enable=false"
+
+      - "traefik.enable=true"
+      - "traefik.docker.network=shared-net"
+
+      # HTTPS -> HTTP redirect
+      - "traefik.http.routers.lampac-https.rule=Host(`lamp.ruii.ru`)"
+      - "traefik.http.routers.lampac-https.entrypoints=websecure"
+      - "traefik.http.routers.lampac-https.tls=true"
+      - "traefik.http.routers.lampac-https.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.lampac-https.middlewares=lampac-http"
+      - "traefik.http.middlewares.lampac-http.redirectscheme.scheme=http"
+
+      # LAMPAC
+      - "traefik.http.routers.lampac.rule=Host(`lamp.ruii.ru`)"
+      - "traefik.http.routers.lampac.entrypoints=web"
+      - "traefik.http.services.lampac.loadbalancer.server.port=9118"
+      
+
+networks:
+  default:
+    external: true
+    name: shared-net
+
+volumes:
+  lampac_config:
+    name: lampac_config
