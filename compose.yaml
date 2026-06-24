@@ -10,7 +10,6 @@ services:
     volumes:
       - ./configs/lampac/lampainit.my.js:/home/plugins/lampainit.my.js:ro
       - ./configs/lampac/manifest.json:/home/module/manifest.json
-      - lampac_config:/home/backup
 
     dns:
       - 9.9.9.9
@@ -51,7 +50,3 @@ networks:
   default:
     external: true
     name: shared-net
-
-volumes:
-  lampac_config:
-    name: lampac_config
