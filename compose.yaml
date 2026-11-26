@@ -11,6 +11,9 @@ services:
       - ./configs/lampac/lampainit.my.js:/home/plugins/lampainit.my.js:ro
       - ./configs/lampac/manifest.json:/home/module/manifest.json
 
+    expose:
+      - "9118"
+
     dns:
       - 9.9.9.9
 
@@ -26,27 +29,35 @@ services:
         limits:
           memory: 1024M
 
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
     labels:
-      - "com.centurylinklabs.watchtower.enable=false"
-
       - "traefik.enable=true"
-      - "traefik.docker.network=shared-net"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-shared-net}"
 
-      # HTTPS -> HTTP redirect
+      # Ограничение доступа: ALLOWED_IPS из .env (CIDR через запятую).
+      # Пустое значение -> 0.0.0.0/0,::/0 -> доступ разрешён всем.
+      - "traefik.http.middlewares.lampac-allow.ipallowlist.sourcerange=${ALLOWED_IPS:-0.0.0.0/0,::/0}"
+
+      # HTTPS -> HTTP redirect (Lampa работает по HTTP)
       - "traefik.http.routers.lampac-https.rule=Host(`${LAMPAC_DOMAIN:-disabled.invalid}`)"
       - "traefik.http.routers.lampac-https.entrypoints=websecure"
       - "traefik.http.routers.lampac-https.tls=true"
       - "traefik.http.routers.lampac-https.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.lampac-https.middlewares=lampac-http"
+      - "traefik.http.routers.lampac-https.middlewares=lampac-allow,lampac-http"
       - "traefik.http.middlewares.lampac-http.redirectscheme.scheme=http"
 
-      # LAMPAC
+      # HTTP router
       - "traefik.http.routers.lampac.rule=Host(`${LAMPAC_DOMAIN:-disabled.invalid}`)"
       - "traefik.http.routers.lampac.entrypoints=web"
+      - "traefik.http.routers.lampac.middlewares=lampac-allow"
       - "traefik.http.services.lampac.loadbalancer.server.port=9118"
-      
 
 networks:
   default:
     external: true
-    name: shared-net
+    name: ${TRAEFIK_NETWORK:-shared-net}
