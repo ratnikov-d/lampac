@@ -17,7 +17,7 @@ TLS и ограничение доступа по IP — через внешни
 git clone https://github.com/ratnikov-d/lampac.git
 cd lampac
 cp .env.example .env
-# заполнить LAMPAC_DOMAIN
+# заполнить LAMPAC_DOMAIN и ALLOWED_IPS
 docker compose up -d
 ```
 
@@ -31,34 +31,34 @@ curl -sI https://lamp.example.com/version
 
 ## Переменные
 
-| Переменная         | По умолчанию  | Описание                                      |
-|--------------------|---------------|-----------------------------------------------|
-| `LAMPAC_DOMAIN`    | —             | Домен для Traefik-роутера                     |
-| `TRAEFIK_NETWORK`  | `shared-net`  | Внешняя docker-сеть, где живёт Traefik        |
-| `ALLOWED_HOSTS`    | пусто         | FQDN через запятую, резолвятся контейнером    |
-| `ALLOWED_IPS`      | пусто         | Статические CIDR через запятую                |
-| `DYNAMIC_DIR`      | —             | Каталог dynamic-конфигов Traefik              |
-| `INTERVAL`         | `60`          | Период обновления списка, секунд              |
+| Переменная         | По умолчанию  | Описание                                        |
+|--------------------|---------------|-------------------------------------------------|
+| `LAMPAC_DOMAIN`    | —             | Домен для Traefik-роутера                       |
+| `ALLOWED_IPS`      | пусто         | Список IP/CIDR через запятую, пусто = доступ всем |
+| `TRAEFIK_NETWORK`  | `shared-net`  | Внешняя docker-сеть, где живёт Traefik          |
 
 ## Доступ по IP
 
-Оба роутера (HTTP и HTTPS) используют middleware `allowed-ip@file`. Его
-создаёт контейнер `allowed-ip` в этом же стеке: он резолвит FQDN из
-`ALLOWED_HOSTS` и пишет `allowed_ip.yml` в dynamic-каталог Traefik.
+`ALLOWED_IPS` навешивается middleware `lampac-allow` на оба роутера
+(HTTP и HTTPS). Значение — CIDR через запятую:
 
 ```dotenv
-ALLOWED_HOSTS=v2.ruii.ru,home.ruii.ru
-ALLOWED_IPS=91.235.244.0/24,193.233.176.0/20
+ALLOWED_IPS=91.235.244.0/24,193.233.176.0/20,109.248.35.0/24
 ```
 
-- пусто в обоих списках → доступ закрыт;
-- `ALLOWED_IPS=0.0.0.0/0` → доступ открыт всем;
-- смена DNS-записи применяется автоматически в течение интервала резолвера.
+Пустое значение превращается в `0.0.0.0/0,::/0`, то есть доступ открыт всем.
 
 Проверка с чужого адреса:
 
 ```bash
 curl -sI https://lamp.example.com/ | head -1   # HTTP/1.1 403 Forbidden
+```
+
+Если перед Traefik появится CDN или балансировщик, allowlist будет видеть их IP.
+Тогда добавьте в `compose.yaml` стратегию определения клиента:
+
+```yaml
+- "traefik.http.middlewares.lampac-allow.ipallowlist.ipstrategy.depth=1"
 ```
 
 ## Обновление
@@ -71,9 +71,8 @@ docker compose up -d
 ## Файлы
 
 ```
-compose.yaml                      # lampac + allowed-ip + Traefik labels
-.env.example                      # шаблон переменных
-configs/allowed-ip/resolver.sh    # резолвер FQDN -> allowed_ip.yml
-configs/lampac/lampainit.my.js    # настройки Lampa на клиенте
-configs/lampac/manifest.json      # список модулей Lampac
+compose.yaml                    # сервис lampac + Traefik labels
+.env.example                    # шаблон переменных
+configs/lampac/lampainit.my.js  # настройки Lampa на клиенте
+configs/lampac/manifest.json    # список модулей Lampac
 ```
