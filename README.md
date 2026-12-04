@@ -17,7 +17,7 @@ TLS и ограничение доступа по IP — через внешни
 git clone https://github.com/ratnikov-d/lampac.git
 cd lampac
 cp .env.example .env
-# заполнить LAMPAC_DOMAIN и ALLOWED_IPS
+# заполнить LAMPAC_DOMAIN
 docker compose up -d
 ```
 
@@ -31,34 +31,30 @@ curl -sI https://lamp.example.com/version
 
 ## Переменные
 
-| Переменная         | По умолчанию  | Описание                                        |
-|--------------------|---------------|-------------------------------------------------|
-| `LAMPAC_DOMAIN`    | —             | Домен для Traefik-роутера                       |
-| `ALLOWED_IPS`      | пусто         | Список IP/CIDR через запятую, пусто = доступ всем |
-| `TRAEFIK_NETWORK`  | `shared-net`  | Внешняя docker-сеть, где живёт Traefik          |
+| Переменная         | По умолчанию  | Описание                               |
+|--------------------|---------------|----------------------------------------|
+| `LAMPAC_DOMAIN`    | —             | Домен для Traefik-роутера              |
+| `TRAEFIK_NETWORK`  | `shared-net`  | Внешняя docker-сеть, где живёт Traefik |
 
 ## Доступ по IP
 
-`ALLOWED_IPS` навешивается middleware `lampac-allow` на оба роутера
-(HTTP и HTTPS). Значение — CIDR через запятую:
+Оба роутера (HTTP и HTTPS) используют middleware `allowed-ip@file`. Его
+создаёт отдельный стек `allowed-ip`: он резолвит FQDN и пишет
+`allowed_ip.yml` в dynamic-каталог Traefik.
 
 ```dotenv
-ALLOWED_IPS=91.235.244.0/24,193.233.176.0/20,109.248.35.0/24
+ALLOWED_HOSTS=v2.ruii.ru,home.ruii.ru
+ALLOWED_IPS=91.235.244.0/24,193.233.176.0/20
 ```
 
-Пустое значение превращается в `0.0.0.0/0,::/0`, то есть доступ открыт всем.
+- пусто в обоих списках → доступ закрыт;
+- `ALLOWED_IPS=0.0.0.0/0` → доступ открыт всем;
+- смена DNS-записи применяется автоматически в течение интервала резолвера.
 
 Проверка с чужого адреса:
 
 ```bash
 curl -sI https://lamp.example.com/ | head -1   # HTTP/1.1 403 Forbidden
-```
-
-Если перед Traefik появится CDN или балансировщик, allowlist будет видеть их IP.
-Тогда добавьте в `compose.yaml` стратегию определения клиента:
-
-```yaml
-- "traefik.http.middlewares.lampac-allow.ipallowlist.ipstrategy.depth=1"
 ```
 
 ## Обновление

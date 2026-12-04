@@ -39,22 +39,21 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK:-shared-net}"
 
-      # Ограничение доступа: ALLOWED_IPS из .env (CIDR через запятую).
-      # Пустое значение -> 0.0.0.0/0,::/0 -> доступ разрешён всем.
-      - "traefik.http.middlewares.lampac-allow.ipallowlist.sourcerange=${ALLOWED_IPS:-0.0.0.0/0,::/0}"
+      # Ограничение доступа по IP: middleware allowed-ip@file,
+      # список источников (FQDN/CIDR) задаётся в стеке allowed-ip.
 
       # HTTPS -> HTTP redirect (Lampa работает по HTTP)
       - "traefik.http.routers.lampac-https.rule=Host(`${LAMPAC_DOMAIN:-disabled.invalid}`)"
       - "traefik.http.routers.lampac-https.entrypoints=websecure"
       - "traefik.http.routers.lampac-https.tls=true"
       - "traefik.http.routers.lampac-https.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.lampac-https.middlewares=lampac-allow,lampac-http"
+      - "traefik.http.routers.lampac-https.middlewares=allowed-ip@file,lampac-http"
       - "traefik.http.middlewares.lampac-http.redirectscheme.scheme=http"
 
       # HTTP router
       - "traefik.http.routers.lampac.rule=Host(`${LAMPAC_DOMAIN:-disabled.invalid}`)"
       - "traefik.http.routers.lampac.entrypoints=web"
-      - "traefik.http.routers.lampac.middlewares=lampac-allow"
+      - "traefik.http.routers.lampac.middlewares=allowed-ip@file"
       - "traefik.http.services.lampac.loadbalancer.server.port=9118"
 
 networks:
