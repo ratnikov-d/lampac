@@ -1,6 +1,6 @@
 services:
-  allowed-ip:
-    container_name: allowed-ip
+  lampac-allowed-ip:
+    container_name: lampac-allowed-ip
     image: alpine:3.20
     restart: always
     command: ["/bin/sh", "/resolver.sh"]
@@ -71,8 +71,7 @@ services:
       - "traefik.docker.network=${TRAEFIK_NETWORK:-shared-net}"
 
       # Ограничение доступа по IP: middleware allowed-ip@file,
-      # список источников (FQDN/CIDR) задаётся в стеке allowed-ip.
-
+      # список источников (FQDN/CIDR) задаётся в env этого стека.
       # HTTPS -> HTTP redirect (Lampa работает по HTTP)
       - "traefik.http.routers.lampac-https.rule=Host(`${LAMPAC_DOMAIN:-disabled.invalid}`)"
       - "traefik.http.routers.lampac-https.entrypoints=websecure"
