@@ -1,4 +1,35 @@
 services:
+  allowed-ip:
+    container_name: allowed-ip
+    image: alpine:3.20
+    restart: always
+    command: ["/bin/sh", "/resolver.sh"]
+
+    environment:
+      TZ: Europe/Moscow
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      ALLOWED_IPS: ${ALLOWED_IPS:-}
+      OUTPUT_FILE: /dynamic/allowed_ip.yml
+      INTERVAL: ${INTERVAL:-60}
+
+    volumes:
+      - ./configs/allowed-ip/resolver.sh:/resolver.sh:ro
+      - ${DYNAMIC_DIR}:/dynamic
+
+    dns:
+      - 9.9.9.9
+
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
   lampac:
     container_name: lampac
     image: ruiiru/lampac

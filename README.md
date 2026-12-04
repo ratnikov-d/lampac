@@ -31,16 +31,20 @@ curl -sI https://lamp.example.com/version
 
 ## Переменные
 
-| Переменная         | По умолчанию  | Описание                               |
-|--------------------|---------------|----------------------------------------|
-| `LAMPAC_DOMAIN`    | —             | Домен для Traefik-роутера              |
-| `TRAEFIK_NETWORK`  | `shared-net`  | Внешняя docker-сеть, где живёт Traefik |
+| Переменная         | По умолчанию  | Описание                                      |
+|--------------------|---------------|-----------------------------------------------|
+| `LAMPAC_DOMAIN`    | —             | Домен для Traefik-роутера                     |
+| `TRAEFIK_NETWORK`  | `shared-net`  | Внешняя docker-сеть, где живёт Traefik        |
+| `ALLOWED_HOSTS`    | пусто         | FQDN через запятую, резолвятся контейнером    |
+| `ALLOWED_IPS`      | пусто         | Статические CIDR через запятую                |
+| `DYNAMIC_DIR`      | —             | Каталог dynamic-конфигов Traefik              |
+| `INTERVAL`         | `60`          | Период обновления списка, секунд              |
 
 ## Доступ по IP
 
 Оба роутера (HTTP и HTTPS) используют middleware `allowed-ip@file`. Его
-создаёт отдельный стек `allowed-ip`: он резолвит FQDN и пишет
-`allowed_ip.yml` в dynamic-каталог Traefik.
+создаёт контейнер `allowed-ip` в этом же стеке: он резолвит FQDN из
+`ALLOWED_HOSTS` и пишет `allowed_ip.yml` в dynamic-каталог Traefik.
 
 ```dotenv
 ALLOWED_HOSTS=v2.ruii.ru,home.ruii.ru
@@ -67,8 +71,9 @@ docker compose up -d
 ## Файлы
 
 ```
-compose.yaml                    # сервис lampac + Traefik labels
-.env.example                    # шаблон переменных
-configs/lampac/lampainit.my.js  # настройки Lampa на клиенте
-configs/lampac/manifest.json    # список модулей Lampac
+compose.yaml                      # lampac + allowed-ip + Traefik labels
+.env.example                      # шаблон переменных
+configs/allowed-ip/resolver.sh    # резолвер FQDN -> allowed_ip.yml
+configs/lampac/lampainit.my.js    # настройки Lampa на клиенте
+configs/lampac/manifest.json      # список модулей Lampac
 ```
